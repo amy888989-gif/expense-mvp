@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>生活費與儲蓄 MVP</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --accent: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --ok-bg: #dcfce7;
+      --ok-ink: #166534;
+      --warn-bg: #fef3c7;
+      --warn-ink: #92400e;
+      --danger-bg: #fee2e2;
+      --danger-ink: #991b1b;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 20px 14px 48px;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans TC", sans-serif;
+      line-height: 1.5;
+    }
+
+    .app {
+      max-width: 760px;
+      margin: 0 auto;
+      display: grid;
+      gap: 16px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.45rem;
+    }
+
+    .subtitle {
+      margin: 2px 0 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 18px 20px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+    }
+
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 1.08rem;
+    }
+
+    .status-banner {
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 0.94rem;
+      display: none;
+    }
+
+    .status-banner.show { display: block; }
+    .status-banner.ok { background: var(--ok-bg); color: var(--ok-ink); }
+    .status-banner.warn { background: var(--warn-bg); color: var(--warn-ink); }
+    .status-banner.danger { background: var(--danger-bg); color: var(--danger-ink); }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+    }
+
+    .metric {
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+
+    .metric .label {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .metric .value {
+      font-size: 1.35rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .metric.highlight {
+      background: var(--accent-soft);
+      border-color: #bfdbfe;
+    }
+
+    .metric.highlight .value {
+      color: var(--accent);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 12px;
+      align-items: end;
+    }
+
+    label.field {
+      display: grid;
+      gap: 5px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #334155;
+    }
+
+    input[type="number"],
+    input[type="text"],
+    select {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      font: inherit;
+      background: #fff;
+      color: var(--ink);
+    }
+
+    input:focus, select:focus {
+      outline: 2px solid #93c5fd;
+      border-color: var(--accent);
+    }
+
+    .toggle-row {
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.9rem;
+      color: #334155;
+    }
+
+    button {
+      font: inherit;
+      font-weight: 600;
+      padding: 9px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    button.ghost-danger {
+      color: var(--danger-ink);
+      border-color: #fecaca;
+      background: #fff5f5;
+      padding: 5px 10px;
+      font-size: 0.84rem;
+    }
+
+    button:active { transform: translateY(1px); }
+
+    .cat-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .cat-row {
+      display: grid;
+      grid-template-columns: 72px 1fr auto;
+      gap: 10px;
+      align-items: center;
+      font-size: 0.92rem;
+    }
+
+    .bar-bg {
+      height: 10px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: var(--accent);
+      width: 0%;
+      transition: width 0.2s ease;
+    }
+
+    .expense-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 8px;
+    }
+
+    .expense-item {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 10px;
+      align-items: center;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #f8fafc;
+    }
+
+    .expense-meta {
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .expense-amt {
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .empty {
+      color: var(--muted);
+      font-size: 0.92rem;
+      text-align: center;
+      padding: 14px 0;
+    }
+
+    .note {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div>
+        <h1>生活費與儲蓄 MVP</h1>
+        <p class="subtitle">先鎖定儲蓄目標，再算今天建議上限（每日平均可花）</p>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="loadTc01Btn">載入 TC-01 範例</button>
+        <button type="button" id="resetBtn">清空資料</button>
+      </div>
+    </header>
+
+    <div id="statusBanner" class="status-banner" role="status"></div>
+
+    <!-- 儀表板 -->
+    <section class="card" aria-label="預算總覽">
+      <div class="metrics">
+        <div class="metric">
+          <div class="label">生活費預算池</div>
+          <div class="value" id="poolVal">$0</div>
+        </div>
+        <div class="metric">
+          <div class="label">本月已花費</div>
+          <div class="value" id="spentVal">$0</div>
+        </div>
+        <div class="metric">
+          <div class="label">剩餘可用生活費</div>
+          <div class="value" id="remainVal">$0</div>
+        </div>
+        <div class="metric highlight">
+          <div class="label">今日建議上限（剩 <span id="daysVal">1</span> 天）</div>
+          <div class="value" id="dailyVal">$0</div>
+        </div>
+      </div>
+      <p class="note">計算公式：(本月可用資金 − 目標儲蓄 − 已花費) ÷ 當月剩餘天數；資料自動儲存在本機瀏覽器 <code>localStorage</code>（<code>expense_mvp_v1</code>）。</p>
+    </section>
+
+    <!-- 預算設定 -->
+    <section class="card">
+      <h2>1. 本月資金與儲蓄設定</h2>
+      <div class="form-grid">
+        <label class="field">
+          本月可用資金（元）
+          <input type="number" id="incomeInput" min="0" step="1" placeholder="例如 15000" />
+        </label>
+        <label class="field">
+          目標儲蓄（元）
+          <input type="number" id="savingsInput" min="0" step="1" placeholder="例如 3000" />
+        </label>
+      </div>
+      <label class="toggle-row">
+        <input type="checkbox" id="includeTodayInput" checked />
+        剩餘天數包含今天（避免月底最後一天變成 0 天）
+      </label>
+    </section>
+
+    <!-- 新增支出 -->
+    <section class="card">
+      <h2>2. 極簡記帳</h2>
+      <form id="expenseForm" class="form-grid">
+        <label class="field">
+          金額（元）
+          <input type="number" id="amtInput" min="1" step="1" placeholder="例如 120" required />
+        </label>
+        <label class="field">
+          類別
+          <select id="catInput">
+            <option value="餐飲">餐飲</option>
+            <option value="交通">交通</option>
+            <option value="日用品">日用品</option>
+            <option value="其他">其他</option>
+          </select>
+        </label>
+        <label class="field">
+          備註（選填）
+          <input type="text" id="memoInput" maxlength="40" placeholder="例如 午餐便當" />
+        </label>
+        <button type="submit" class="primary">新增支出</button>
+      </form>
+    </section>
+
+    <!-- 類別統計 -->
+    <section class="card">
+      <h2>3. 類別花費統計</h2>
+      <div id="catList" class="cat-list"></div>
+    </section>
+
+    <!-- 支出明細 -->
+    <section class="card">
+      <h2>4. 支出明細（全量重算）</h2>
+      <ul id="expenseList" class="expense-list"></ul>
+      <div id="emptyHint" class="empty">目前還沒有記帳紀錄，可以先新增一筆或按右上角「載入 TC-01 範例」。</div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "expense_mvp_v1";
+      const CATEGORIES = ["餐飲", "交通", "日用品", "其他"];
+
+      const defaultState = {
+        income: 0,
+        savingsGoal: 0,
+        includeToday: true,
+        expenses: []
+      };
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return { ...defaultState };
+          const parsed = JSON.parse(raw);
+          return {
+            income: Number(parsed.income) || 0,
+            savingsGoal: Number(parsed.savingsGoal) || 0,
+            includeToday: typeof parsed.includeToday === "boolean" ? parsed.includeToday : true,
+            expenses: Array.isArray(parsed.expenses) ? parsed.expenses : []
+          };
+        } catch (err) {
+          return { ...defaultState };
+        }
+      }
+
+      let state = loadState();
+
+      const incomeInput = document.getElementById("incomeInput");
+      const savingsInput = document.getElementById("savingsInput");
+      const includeTodayInput = document.getElementById("includeTodayInput");
+      const expenseForm = document.getElementById("expenseForm");
+      const amtInput = document.getElementById("amtInput");
+      const catInput = document.getElementById("catInput");
+      const memoInput = document.getElementById("memoInput");
+      const loadTc01Btn = document.getElementById("loadTc01Btn");
+      const resetBtn = document.getElementById("resetBtn");
+
+      const statusBanner = document.getElementById("statusBanner");
+      const poolVal = document.getElementById("poolVal");
+      const spentVal = document.getElementById("spentVal");
+      const remainVal = document.getElementById("remainVal");
+      const dailyVal = document.getElementById("dailyVal");
+      const daysVal = document.getElementById("daysVal");
+      const catList = document.getElementById("catList");
+      const expenseList = document.getElementById("expenseList");
+      const emptyHint = document.getElementById("emptyHint");
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          // 忽略無痕或空間不足錯誤
+        }
+      }
+
+      function getRemainingDays(includeToday) {
+        const now = new Date();
+        const totalDays = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+        const today = now.getDate();
+        const raw = includeToday ? (totalDays - today + 1) : (totalDays - today);
+        return Math.max(1, raw);
+      }
+
+      function fmt(n) {
+        return "$" + Math.round(n).toLocaleString("zh-Hant-TW");
+      }
+
+      function render() {
+        incomeInput.value = state.income || "";
+        savingsInput.value = state.savingsGoal || "";
+        includeTodayInput.checked = state.includeToday;
+
+        const pool = state.income - state.savingsGoal;
+        const spent = state.expenses.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+        const remaining = pool - spent;
+        const days = getRemainingDays(state.includeToday);
+        const dailyLimit = remaining / days;
+
+        poolVal.textContent = fmt(pool);
+        spentVal.textContent = fmt(spent);
+        remainVal.textContent = fmt(remaining);
+        dailyVal.textContent = fmt(Math.max(0, dailyLimit));
+        daysVal.textContent = String(days);
+
+        // 三段式狀態燈號
+        statusBanner.className = "status-banner";
+        if (state.income === 0 && state.savingsGoal === 0 && state.expenses.length === 0) {
+          statusBanner.textContent = "";
+        } else if (pool < 0) {
+          statusBanner.classList.add("show", "danger");
+          statusBanner.textContent = "提醒：目標儲蓄大於本月可用資金，生活費預算池為負數，請調整金額。";
+        } else if (remaining < 0) {
+          statusBanner.classList.add("show", "danger");
+          statusBanner.textContent = `超支警示：已超出生活費預算池 ${fmt(Math.abs(remaining))}，已開始動用到儲蓄目標。`;
+        } else if (pool > 0 && remaining / pool <= 0.25) {
+          statusBanner.classList.add("show", "warn");
+          statusBanner.textContent = `注意額度：剩餘生活費低於預算池 25%，建議控制今日支出在 ${fmt(dailyLimit)} 以內。`;
+        } else {
+          statusBanner.classList.add("show", "ok");
+          statusBanner.textContent = `預算正常：維持目前步調，今天建議上限為 ${fmt(dailyLimit)}（每日平均可花）。`;
+        }
+
+        // 類別統計
+        catList.innerHTML = "";
+        CATEGORIES.forEach((cat) => {
+          const catSum = state.expenses
+            .filter((item) => item.category === cat)
+            .reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+          const pct = spent > 0 ? Math.min(100, (catSum / spent) * 100) : 0;
+
+          const row = document.createElement("div");
+          row.className = "cat-row";
+          row.innerHTML = `
+            <span>${cat}</span>
+            <div class="bar-bg"><div class="bar-fill" style="width:${pct.toFixed(1)}%"></div></div>
+            <span style="font-variant-numeric:tabular-nums;">${fmt(catSum)}</span>
+          `;
+          catList.appendChild(row);
+        });
+
+        // 支出明細
+        expenseList.innerHTML = "";
+        emptyHint.style.display = state.expenses.length === 0 ? "block" : "none";
+
+        state.expenses
+          .slice()
+          .reverse()
+          .forEach((item) => {
+            const li = document.createElement("li");
+            li.className = "expense-item";
+
+            const info = document.createElement("div");
+            const title = document.createElement("div");
+            title.textContent = item.memo ? `${item.category}｜${item.memo}` : item.category;
+            const meta = document.createElement("div");
+            meta.className = "expense-meta";
+            meta.textContent = item.date || "今日";
+            info.appendChild(title);
+            info.appendChild(meta);
+
+            const amt = document.createElement("div");
+            amt.className = "expense-amt";
+            amt.textContent = "-" + fmt(item.amount);
+
+            const delBtn = document.createElement("button");
+            delBtn.type = "button";
+            delBtn.className = "ghost-danger";
+            delBtn.textContent = "刪除";
+            delBtn.addEventListener("click", () => {
+              state.expenses = state.expenses.filter((x) => x.id !== item.id);
+              saveState();
+              render();
+            });
+
+            li.appendChild(info);
+            li.appendChild(amt);
+            li.appendChild(delBtn);
+            expenseList.appendChild(li);
+          });
+      }
+
+      incomeInput.addEventListener("input", () => {
+        state.income = Math.max(0, Number(incomeInput.value) || 0);
+        saveState();
+        render();
+      });
+
+      savingsInput.addEventListener("input", () => {
+        state.savingsGoal = Math.max(0, Number(savingsInput.value) || 0);
+        saveState();
+        render();
+      });
+
+      includeTodayInput.addEventListener("change", () => {
+        state.includeToday = includeTodayInput.checked;
+        saveState();
+        render();
+      });
+
+      expenseForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const amount = Number(amtInput.value);
+        if (!Number.isFinite(amount) || amount <= 0) return;
+
+        const now = new Date();
+        const dateStr = `${now.getMonth() + 1}/${now.getDate()}`;
+        state.expenses.push({
+          id: `${Date.now()}_${Math.random().toString(16).slice(2, 6)}`,
+          amount: Math.round(amount),
+          category: catInput.value,
+          memo: memoInput.value.trim(),
+          date: dateStr
+        });
+
+        amtInput.value = "";
+        memoInput.value = "";
+        saveState();
+        render();
+      });
+
+      loadTc01Btn.addEventListener("click", () => {
+        const now = new Date();
+        const dateStr = `${now.getMonth() + 1}/${now.getDate()}`;
+        state = {
+          income: 15000,
+          savingsGoal: 3000,
+          includeToday: true,
+          expenses: [
+            { id: "tc1", amount: 120, category: "餐飲", memo: "午餐便當", date: dateStr },
+            { id: "tc2", amount: 40, category: "交通", memo: "捷運通勤", date: dateStr },
+            { id: "tc3", amount: 280, category: "日用品", memo: "衛生紙與洗髮精", date: dateStr }
+          ]
+        };
+        saveState();
+        render();
+      });
+
+      resetBtn.addEventListener("click", () => {
+        state = { ...defaultState, expenses: [] };
+        saveState();
+        render();
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
